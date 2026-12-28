@@ -17,7 +17,7 @@ window.ChessNet = (() => {
     return {
       id: uid, name: String(v.name || 'Player').slice(0, 20), moves, left: moves.map((_, i) => int(v.left?.[i], 0, 1e8)),
       hints: Math.min(old ? old.hints : 5, int(v.hints, 0, 5)), draw: int(v.draw, 0, 1200),
-      resign: !!(v.resign || old?.resign), flag: !!(v.flag || old?.flag), claim: !!(v.claim || old?.claim),
+      resign: !!(v.resign || old?.resign), quit: !!(v.quit || old?.quit), gone: !!(v.gone || old?.gone), flag: !!(v.flag || old?.flag), claim: !!(v.claim || old?.claim),
       rematch: /^[A-Z2-9]{5}$/.test(v.rematch) ? v.rematch : ''
     };
   }
@@ -31,13 +31,13 @@ window.ChessNet = (() => {
     let data = load(code), call;
 
     /* host */
-    let hosting = null;
+    let hosting = null, line = null;
     const conns = new Set();
     function host() {
       return hosting || (hosting = new Promise((ok, no) => {
         const t = setTimeout(() => no({ code: 'unavailable' }), 12000);
         (function up() {
-          const peer = new Peer(id, opts);
+          const peer = line = new Peer(id, opts);
           let dead = false;
           const again = () => { if (dead) return; dead = true; peer.destroy(); setTimeout(up, 3000); };
           peer.on('open', () => { clearTimeout(t); ok(); });
@@ -53,10 +53,11 @@ window.ChessNet = (() => {
               if (!m || typeof m !== 'object' || m.ping) return;
               const { op, path, uid } = m;
               if (!['meta', 'w', 'b'].includes(path) || typeof uid !== 'string' || uid.length < 8 || uid.length > 64) return c.send({ id: m.id, error: 'invalid_argument' });
+              if (uid === data.w?.id || uid === data.b?.id) c.player = true;
               if (op === 'get') return c.send({ id: m.id, data: view(path, data[path], uid) });
               const next = op === 'set' && path !== 'meta' ? seat(data, path, m.data, uid) : null;
               if (!next) return c.send({ id: m.id, error: 'invalid_argument' });
-              write(path, next, c); c.send({ id: m.id, data: null }); emit(path, view(path, next, null));
+              write(path, next, c); c.player = true; c.send({ id: m.id, data: null }); emit(path, view(path, next, null));
             });
           });
         })();
@@ -71,22 +72,22 @@ window.ChessNet = (() => {
     }
 
     /* guest */
-    let conn = null, opening = null, n = 0, tries = 0;
+    let conn = null, opening = null, n = 0, tries = 0, missing = false;
     const wait = new Map();
     const open = () => opening || (opening = new Promise((ok, no) => {
       const peer = new Peer(opts);
       let done = false, heard = Date.now(), beat;
       const end = why => {
-        if (done) return; done = true; clearTimeout(t); clearInterval(beat); opening = conn = null; peer.destroy(); no(why);
+        if (done) return; done = true; missing = why === ABSENT; clearTimeout(t); clearInterval(beat); opening = conn = null; peer.destroy(); no(why);
         for (const w of wait.values()) w.no(why); wait.clear();
         if (subs.size) setTimeout(() => open().catch(() => {}), Math.min(8000, 800 * 2 ** tries++));
       };
-      const t = setTimeout(() => end(ABSENT), 15000);
+      const t = setTimeout(() => end({ ...ABSENT }), 15000); // no answer: may be our own network
       peer.on('error', e => end(e.type === 'peer-unavailable' ? ABSENT : { code: 'unavailable' }));
       peer.on('open', () => {
         const c = peer.connect(id, { reliable: true, serialization: 'json' });
         c.on('open', () => {
-          clearTimeout(t); conn = c; tries = 0; heard = Date.now(); ok();
+          clearTimeout(t); conn = c; tries = 0; missing = false; heard = Date.now(); ok();
           beat = setInterval(() => { if (Date.now() - heard > 20000) end({ code: 'unavailable' }); else if (c.open) c.send({ ping: 1 }); }, 5000);
           for (const p of subs.keys()) guestCall('get', p).then(d => emit(p, d), () => {});
         });
@@ -108,10 +109,19 @@ window.ChessNet = (() => {
       });
     }
 
+    // How long the other player has been gone. Counts only while we can reach the
+    // introduction server ourselves, so losing our own network never counts against them.
+    let gone = 0, asked = 0;
+    function away() {
+      const now = Date.now(), step = Math.min(5000, now - asked); asked = now;
+      const absent = data ? !!line?.open && !line.disconnected && ![...conns].some(c => c.player && c.open) : !conn && missing;
+      return gone = absent && navigator.onLine !== false ? gone + step : 0;
+    }
+
     call = (op, p, d) => (data ? hostCall : guestCall)(op, p, d);
     if (data) host().catch(() => {});
     return rooms[code] = {
-      snap, call,
+      snap, call, away,
       async create(meta) { data = {}; try { await host(); } catch (e) { delete rooms[code]; throw e; } write('meta', meta); },
       sub(p, f) {
         if (!subs.has(p)) subs.set(p, new Set());
@@ -126,6 +136,7 @@ window.ChessNet = (() => {
       return {
         get: async () => r.snap(await r.call('get', p)),
         set: d => (p === 'meta' ? r.create(d) : r.call('set', p, d)),
+        away: r.away,
         acquire: async () => ({ acquired: true }), // the host accepts one player per seat
         onSnapshot: f => r.sub(p, f)
       };
