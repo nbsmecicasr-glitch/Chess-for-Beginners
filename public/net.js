@@ -1,5 +1,5 @@
 // Online link: the same interface (doc/get/set/acquire/onSnapshot) over one WebSocket per room.
-window.LicuriciNet = (() => {
+window.ChessNet = (() => {
   const rooms = {};
   function room(code, uid) {
     if (rooms[code]) return rooms[code];
