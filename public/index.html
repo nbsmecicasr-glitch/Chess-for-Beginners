@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Chess for Beginners</title>
 <meta name="description" content="Play chess online with a friend, on one screen or against the computer. Every player gets 5 hints per game, each with an explanation.">
-<meta name="build" content="ffe6039c36">
+<meta name="build" content="84669747c6">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>
@@ -237,7 +237,7 @@ function play(u,anim=true,remote){
  refresh(anim);if(!anim&&C.isCheck())kingMove(C,40);if(G.result)celebrate();bot();runPre();return true}
 async function bot(){if(!G||G.mode!=='bot'||G.result||C.turn()===G.side)return;const at=++seq,l=LV[G.level],t0=Date.now();
  try{let u;const all=C.moves({verbose:true});if(l.rnd&&Math.random()<l.rnd)u=uci(all[Math.random()*all.length|0]);else u=await best(C.fen(),l.s,l.go);
-  await new Promise(r=>setTimeout(r,Math.max(0,450-(Date.now()-t0))));if(at!==seq||G.result)return;play(u)}
+  await new Promise(r=>setTimeout(r,Math.max(0,(G.tc[0]&&G.clock[C.turn()]<2e4?500:2000)-(Date.now()-t0))));if(at!==seq||G.result)return;play(u)}
  catch{if(at===seq)say("The chess engine didn't start. Reload the page to continue from here.")}}
 let note='';function say(t){note=t;status()}
 function finish(r){if(G.result)return;G.result=r;seq++;Q=[];tip=null;sel=null;closePromo();beep(330,.3);refresh();celebrate()}
