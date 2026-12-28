@@ -1,4 +1,4 @@
-// Legătura online: aceeași interfață (doc/get/set/acquire/onSnapshot) peste un WebSocket pe cameră.
+// Online link: the same interface (doc/get/set/acquire/onSnapshot) over one WebSocket per room.
 window.LicuriciNet = (() => {
   const rooms = {};
   function room(code, uid) {
@@ -47,7 +47,7 @@ window.LicuriciNet = (() => {
       return {
         get: async () => r.snap(await r.call('get', p)),
         set: d => r.call('set', p, d),
-        acquire: async () => ({ acquired: true }), // serverul acceptă un singur jucător pe loc
+        acquire: async () => ({ acquired: true }), // the server accepts one player per seat
         onSnapshot: f => r.sub(p, f)
       };
     }

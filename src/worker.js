@@ -3,7 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 const WEEK = 7 * 24 * 3600 * 1000;
 const int = (v, a, b) => (Number.isFinite(v) ? Math.min(b, Math.max(a, Math.round(v))) : a);
 
-// O cameră = un meci. Păstrează setările și câte un document pentru fiecare jucător.
+// One room is one game. It stores the settings and one document per player.
 export class Room extends DurableObject {
   async fetch() {
     const [client, server] = Object.values(new WebSocketPair());
@@ -11,14 +11,14 @@ export class Room extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  // Identificatorul unui jucător este secret: ceilalți văd doar că locul e ocupat.
+  // A player's id is secret: others only see that the seat is taken.
   view(path, d, uid) {
-    return !d || path === 'meta' ? d || null : { ...d, id: d.id === uid ? uid : 'ocupat' };
+    return !d || path === 'meta' ? d || null : { ...d, id: d.id === uid ? uid : 'taken' };
   }
 
   async webSocketMessage(ws, raw) {
     let m;
-    try { if (typeof raw !== 'string' || raw.length > 20000) throw 0; m = JSON.parse(raw); } catch { return ws.close(1008, 'mesaj invalid'); }
+    try { if (typeof raw !== 'string' || raw.length > 20000) throw 0; m = JSON.parse(raw); } catch { return ws.close(1008, 'invalid message'); }
     const reply = o => ws.send(JSON.stringify({ id: m.id, ...o }));
     const { op, path, uid } = m;
     if (!['meta', 'w', 'b'].includes(path) || typeof uid !== 'string' || uid.length < 8 || uid.length > 64) return reply({ error: 'invalid_argument' });
@@ -47,23 +47,23 @@ export class Room extends DurableObject {
     if (moves.length > 600 || moves.length > Math.max(max, had.length) || had.some((u, i) => u !== moves[i])) return null;
     if (moves.some(u => typeof u !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u))) return null;
     return {
-      id: uid, name: String(d.name || 'Jucător').slice(0, 20), moves,
+      id: uid, name: String(d.name || 'Player').slice(0, 20), moves,
       left: moves.map((_, i) => int(d.left?.[i], 0, 1e8)),
-      hints: Math.min(old ? old.hints : 5, int(d.hints, 0, 5)), // pornește cu 5 și doar scade
+      hints: Math.min(old ? old.hints : 5, int(d.hints, 0, 5)), // starts at 5 and only goes down
       draw: int(d.draw, 0, 1200), resign: !!(d.resign || old?.resign), flag: !!(d.flag || old?.flag), claim: !!(d.claim || old?.claim)
     };
   }
 
   async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch {} }
-  async alarm() { for (const s of this.ctx.getWebSockets()) s.close(1000, 'expirat'); await this.ctx.storage.deleteAll(); }
+  async alarm() { for (const s of this.ctx.getWebSockets()) s.close(1000, 'expired'); await this.ctx.storage.deleteAll(); }
 }
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), m = /^\/api\/room\/([A-Z2-9]{5})$/.exec(url.pathname);
-    if (!m) return new Response('Nu există', { status: 404 });
-    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Doar WebSocket', { status: 426 });
-    if (req.headers.get('Origin') !== url.origin) return new Response('Interzis', { status: 403 });
+    if (!m) return new Response('Not found', { status: 404 });
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket only', { status: 426 });
+    if (req.headers.get('Origin') !== url.origin) return new Response('Forbidden', { status: 403 });
     return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
   }
 };

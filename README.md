@@ -1,12 +1,8 @@
-# Licurici
+# Chess for Beginners
 
-Joc de șah original, în limba română: online cu un cod sau link de invitație, doi pe același ecran sau contra computerului. Fiecare jucător are 5 hinturi pe meci.
+An original chess game: online with a friend through an invite link, two players on one screen, or against the computer. Each player gets 5 hints per game, and every hint explains why the move is good.
 
-- `public/`: pagina jocului, regulile (chess.js), motorul (Stockfish) și legătura online (`net.js`)
-- `src/worker.js`: serverul de camere, pe Cloudflare Workers cu Durable Objects
+- `gh-pages` branch: the published GitHub Pages site. It has no server; players' browsers connect directly through [PeerJS](https://github.com/peers/peerjs) (MIT).
+- `main` branch: a version with its own room server for Cloudflare Workers (`src/worker.js`). Run `npm install`, then `npm run dev`.
 
-Varianta pentru GitHub Pages este pe ramura `gh-pages`: fără server, browserele jucătorilor se leagă direct prin [PeerJS](https://github.com/peers/peerjs) (MIT).
-
-Local: `npm install`, apoi `npm run dev`. Publicare: `npm run deploy` sau automat, din depozitul conectat la Cloudflare.
-
-Motorul este [stockfish.js 10](https://github.com/niklasf/stockfish.js), sub licența GPLv3 (`public/LICENTA-stockfish.txt`). Regulile folosesc [chess.js](https://github.com/jhlywa/chess.js), sub licența BSD-2-Clause.
+The engine is [stockfish.js 10](https://github.com/niklasf/stockfish.js), GPLv3 (`public/LICENTA-stockfish.txt`). Rules come from [chess.js](https://github.com/jhlywa/chess.js), BSD-2-Clause.
