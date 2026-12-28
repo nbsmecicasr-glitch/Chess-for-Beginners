@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Chess for Beginners</title>
 <meta name="description" content="Play chess online with a friend, on one screen or against the computer. Every player gets 5 hints per game, each with an explanation.">
-<meta name="build" content="96a0532a35">
+<meta name="build" content="a8980d5a42">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>
@@ -60,6 +60,7 @@ header{position:relative;z-index:20}header button{flex:none}#gear{width:44px;pad
 @media(max-width:480px){header{gap:8px}#mark{display:none}}
 #about{font-size:14px;color:var(--soft)}#about summary{cursor:pointer;padding:6px 0}#about p{margin:4px 0 0;line-height:1.5}
 @media(max-width:679px){#end .card{padding:12px 14px;gap:6px;width:calc(100% - 20px)}#end .card p{margin:0}#end .card svg{width:52px}#end h2{font-size:30px}#end .row{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}#end .row button{padding:0 6px;font-size:15px}#end .lob{min-height:46px}}@media(max-width:380px){#end .card svg{display:none}}
+#joining{display:grid;gap:14px;justify-items:center;text-align:center}#joining p{margin:0}#setup.joining>:not(#joining){display:none!important}
 /* before a game: only the options, no board */
 main.choose{grid-template-columns:minmax(0,520px);align-content:center;min-height:calc(100vh - 90px)}main.choose #setup{align-self:center;padding:26px}#frame{animation:rise .45s cubic-bezier(.2,.8,.3,1)}@media(max-width:679px){main.choose{padding:0 12px 24px}main.choose #setup{padding:18px}}
 /* smooth */
@@ -80,7 +81,7 @@ button:not(#board button):active:not(:disabled){transform:scale(.96)}
 @keyframes wag{from{transform:rotate(-9deg)}to{transform:rotate(12deg)}}@keyframes tilt{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}@keyframes chat{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}@keyframes blink{0%,93%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}@keyframes wave{from{transform:rotate(0)}to{transform:rotate(-26deg)}}
 #load{position:fixed;inset:0;z-index:50;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;text-align:center;padding:max(7vh,28px) 20px max(6vh,24px);overflow:hidden;background:linear-gradient(160deg,var(--g1),var(--g2) 45%,var(--g3)) var(--bg);animation:bye .5s 3s forwards}#load h2{font-size:clamp(38px,8vw,76px);position:relative;animation:rise .7s cubic-bezier(.2,.8,.3,1)}
 #load .big svg{position:absolute;width:var(--z);height:var(--z);left:var(--x);top:var(--y);opacity:.2;animation:float 4s ease-in-out infinite alternate;animation-delay:var(--d)}#load .tip{position:relative;grid-row:3;display:grid;justify-items:center;gap:22px;max-width:600px}#load p{margin:0;font-size:18px;min-height:5.2em;display:grid;align-content:end}#load b{display:block;font-size:20px;color:var(--acc)}
-#load .spin{width:52px;height:52px;border-radius:50%;border:6px solid var(--btn);border-top-color:var(--acc);animation:spin .9s linear infinite}
+.spin{width:52px;height:52px;border-radius:50%;border:6px solid var(--btn);border-top-color:var(--acc);animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}@keyframes float{from{transform:translateY(-10px) rotate(-4deg)}to{transform:translateY(12px) rotate(5deg)}}@keyframes bye{to{opacity:0;visibility:hidden}}
 </style><script>try{const m=(JSON.parse(localStorage.getItem("chess-beginners-settings"))||{}).theme;document.documentElement.dataset.mode=m==="dark"||m==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"}catch{}</script></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -102,6 +103,7 @@ button:not(#board button):active:not(:disabled){transform:scale(.96)}
 <main class="choose">
 <div id="frame" hidden><div id="board" role="group" aria-label="Chessboard"></div><div id="promo" class="over" role="dialog" aria-label="Promote your pawn" hidden></div><div id="end" class="over" role="dialog" aria-label="Game over" hidden></div></div>
 <section class="side" id="setup">
+<div id="joining" role="status" hidden><h2>Joining the game</h2><p id="joinT"></p><div class="spin"></div><button id="joinX">Cancel</button></div>
 <form id="form"><h2>Choose how to play</h2>
 <div class="pick" role="radiogroup" aria-label="Game mode">
 <label><input type="radio" name="mode" id="mBot" value="bot" checked><span>Against the computer<small>Five difficulty levels</small></span></label>
@@ -365,19 +367,29 @@ async function rematch(){const g=G;if(!g||!g.result)return;if(g.mode!=='net'){be
  const n=net;if(!n||n.busy||n.me.rematch)return;n.busy=true;labels();
  try{if(n.op&&n.op.rematch)n.me.rematch=n.op.rematch;else{const x=await room(await getDb(),other(g.side),g.tc);if(net!==n)return;n.me.rematch=x.code}await n.ref.set(JSON.parse(JSON.stringify(n.me)))}
  catch{n.me.rematch='';if(net===n)say("Couldn't send the rematch. Try again.")}n.busy=false;if(net===n)settle()}
+/* an invite link goes straight into the game; if the friend's page is asleep (they may still be in the app they sent the link from), keep trying for two minutes */
+let inviteAt=0;
+async function invite(code){const at=++inviteAt,end=Date.now()+12e4,here=()=>at===inviteAt&&!G,show=on=>{$('joining').hidden=!on;$('setup').classList.toggle('joining',on)};
+ $('mNet').checked=true;$('codeIn').value=code;modes();$('joinT').textContent='Connecting to your friend.';show(true);
+ while(here()){if(await join(code,at)!=='away'||!here())break;if(Date.now()>end){fail("Your friend's game didn't answer. Ask them to keep the game page open, then press Join game.");break}
+  $('joinT').textContent="Your friend's page isn't answering yet. Ask them to open it again. Still trying.";await new Promise(r=>setTimeout(r,2500))}
+ if(at===inviteAt)show(false)}
+$('joinX').onclick=()=>{inviteAt++;$('joining').hidden=true;$('setup').classList.remove('joining');if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
+const invited=()=>(/^#([A-Z2-9]{5})$/.exec(location.hash.toUpperCase())||[])[1];
+addEventListener('hashchange',()=>{const c=invited();if(c&&(!G||G.result)){if(G)toSetup();invite(c)}});
 /* both agreed: move to the new room; if both asked at once, White's room is used */
 function follow(){const n=net,a=n.me.rematch,b=n.op&&n.op.rematch;if(!a||!b||n.busy||n.moved)return;n.moved=true;join(a===b||G.side==='w'?a:b)}
 function labels(){if(!G)return;const n=net,op=who(other(G.side)),ask=G.mode==='net'&&n&&n.op&&n.op.rematch,sent=G.mode==='net'&&n&&(n.me.rematch||n.busy);
  const t=sent?'Rematch offered':ask?'Accept rematch':'Rematch',d=sent?'Waiting for '+op:ask?op+' wants to play again':G.mode==='bot'?'Same level, colors switched':G.mode==='net'?'Same opponent, colors switched':'Same players, same time';
  $('mRe').firstChild.textContent=t;$('mRe').lastChild.textContent=d;$('mRe').disabled=!!sent;$('mRe').hidden=!G.result;$('mRev').hidden=rev.on||!H.some((_,i)=>mineC(i));$('mBotGo').lastChild.textContent='Level: '+$('lvl').selectedOptions[0].text;
  const a=$('again');if(a){a.textContent=t;a.disabled=!!sent}if(G.result&&G.mode==='net'&&$('askL')){$('askL').hidden=!(sent||ask);$('askL').textContent=d+'.'}}
-async function join(code){const db=await getDb();if(!db)return fail(NODB);
+async function join(code,at){const db=await getDb();if(!db)return fail(NODB);
  try{const g=await db.doc('games/'+code).get();if(!g.exists)return fail('There is no game with this code.');const d=g.data(),tc=[+d.tc?.[0]||0,+d.tc?.[1]||0],hs=d.side==='b'?'b':'w';
   let side=other(hs),s=(await seat(db,code,hs).get()).data(),me;
   if(s&&s.id===uid){side=hs;me=s}else{const ref=seat(db,code,side),a=await ref.acquire({holder:uid,ttlMs:5000}),q=await ref.get(),v=q.exists&&q.data();if(v&&v.id===uid)me=v;else if(v&&v.id||!a.acquired)return fail('This game already has two players.');else{me=blank();await ref.set(me)}}
-  resume(db,code,side,tc,JSON.parse(JSON.stringify(me)))}catch(e){fail(e&&e.text||NODB)}}
+  if(at&&at!==inviteAt)return;await resume(db,code,side,tc,JSON.parse(JSON.stringify(me)))}catch(e){if(at&&e&&e.code==='unavailable')return'away';fail(e&&e.text||NODB)}}
 async function resume(db,code,side,tc,me){const o=(await seat(db,code,other(side)).get()).data(),w=side==='w'?me:o,b=side==='w'?o:me,list=[];for(let i=0;;i++){const u=(i%2?b:w)?.moves?.[i>>1];if(!u)break;list.push(String(u))}
- begin('net',side,tc,0,code);try{rebuild(list)}catch{return fail("The saved game can't be read.")}G.moves=H.map(uci);G.hints[side]=me.hints;for(const [c,x] of [['w',w],['b',b]])if(x&&x.left&&x.left.length)G.clock[c]=x.left[x.left.length-1];G.result=ended()||(me.resign||me.flag?{w:other(side),why:me.resign?'by resignation':'on time'}:me.claim?{w:side,why:'on time'}:me.gone?{w:side,why:LEAVE}:null);if(own&&location.hash==='#'+code)history.replaceState(null,'',location.pathname+location.search);attach(db,me);refresh()}
+ begin('net',side,tc,0,code);try{rebuild(list)}catch{return fail("The saved game can't be read.")}G.moves=H.map(uci);G.hints[side]=me.hints;for(const [c,x] of [['w',w],['b',b]])if(x&&x.left&&x.left.length)G.clock[c]=x.left[x.left.length-1];G.result=ended()||(me.resign||me.flag?{w:other(side),why:me.resign?'by resignation':'on time'}:me.claim?{w:side,why:'on time'}:me.gone?{w:side,why:LEAVE}:null);if(own&&invited()===code)history.replaceState(null,'',location.pathname+location.search);attach(db,me);refresh()}
 
 /* ---- Orla the owl: a fact about recent chess (2020 on, checked December 2026) every two minutes, never during a game ---- */
 const FACTS=["In December 2026, Javokhir Sindarov of Uzbekistan became world champion at 21, beating Gukesh Dommaraju 7½ to 5½ near Geneva.",
@@ -503,7 +515,7 @@ dark.addEventListener('change',applySet);applySet();
 function start(d){const s=d&&d.moves?d:null,left=store.get(LEFT);try{localStorage.removeItem(KEY)}catch{}if(left)s?store.set(LEFT,null):giveUp(left);$('name').value=store.get('chess-beginners-name')||'';modes();
  if(s&&Array.isArray(s.moves)&&!(s.mode==='net'&&/^#[A-Z2-9]{5}$/.test(location.hash)&&location.hash!=='#'+s.code)){if(s.mode==='net'){$('mNet').checked=true;$('codeIn').value=s.code||'';modes();refresh();if(!s.result&&s.code)wait($('joinBtn'),()=>join(s.code));return}
   try{begin(s.mode,s.side,s.tc,s.level);rebuild(s.moves);Object.assign(G,{moves:s.moves,clock:s.clock,hints:s.hints,result:s.result,cache:s.cache,review:s.review});$('lvl').value=s.level;$('tc').value=s.tc.join(',');flip=!!s.flip;$('auto').checked=!!s.auto}catch{G=null;C=new Chess();H=[];view=0}}
- const inv=/^#([A-Z2-9]{5})$/.exec(location.hash);if(inv&&!(G&&!G.result&&H.length)){leave();G=null;C=new Chess();H=[];view=0;flip=false;$('mNet').checked=true;$('codeIn').value=inv[1];modes()}
+ const inv=invited();if(inv&&!(G&&!G.result&&H.length)){leave();G=null;C=new Chess();H=[];view=0;flip=false;refresh();return invite(inv)}
  refresh();bot()}
 const hot=window.claude&&claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>snap()||{});if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
 }
