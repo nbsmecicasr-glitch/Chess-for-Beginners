@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Chess for Beginners</title>
 <meta name="description" content="Play chess online with a friend, on one screen or against the computer. Every player gets 5 hints per game, each with an explanation.">
-<meta name="build" content="84669747c6">
+<meta name="build" content="ab93d5cc59">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>
@@ -133,7 +133,7 @@ button:not(#board button):active:not(:disabled){transform:scale(.96)}
 {
 /* carry saved games over from the game's earlier name */
 try{for(const [a,b] of [['v1','game'],['id','id'],['nume','name']]){const v=localStorage.getItem('licurici-'+a);if(v!==null){if(localStorage.getItem('chess-beginners-'+b)===null)localStorage.setItem('chess-beginners-'+b,v);localStorage.removeItem('licurici-'+a)}}}catch{}
-const $=i=>document.getElementById(i),{Chess}=ChessLib,KEY='chess-beginners-game',own=window.ChessNet;
+const $=i=>document.getElementById(i),{Chess}=ChessLib,KEY='chess-beginners-game',LEFT='chess-beginners-left',LEAVE='the other player left the game',own=window.ChessNet;
 const NAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'},VAL={p:1,n:3,b:3,r:5,q:9,k:0};
 const LV=[{s:0,go:'depth 1',rnd:.35},{s:0,go:'depth 3',rnd:.08},{s:5,go:'depth 6'},{s:12,go:'movetime 500'},{s:20,go:'movetime 1300'}];
 const other=c=>c==='w'?'b':'w',store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -310,9 +310,9 @@ function refresh(anim){
  $('n0').disabled=$('n1').disabled=!view;$('n2').disabled=$('n3').disabled=live();
  const W=$('why'),sh=tip&&tip.why&&live()&&!G.result;W.hidden=!sh;if(sh)W.innerHTML=`<b>Why this move?</b><ul>${tip.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
  $('clr').hidden=!Q.length;$('clr').textContent=Q.length>1?'Cancel premoves':'Cancel premove';labels();panel();const RG=G.result&&!rev.on;$('hint').hidden=!!G.result;$('revGo').hidden=!RG||!H.some((_,i)=>mineC(i));$('msg').hidden=rev.on;
- clocks();status();save()}
+ clocks();status()}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const save=()=>store.set(KEY,snap());const snap=()=>G?{...G,flip,auto:$('auto').checked}:null;
+const snap=()=>G?{...G,flip,auto:$('auto').checked}:null;
 const go=v=>{view=Math.max(0,Math.min(H.length,v));sel=null;refresh()};
 $('n0').onclick=()=>go(0);$('n1').onclick=()=>go(view-1);$('n2').onclick=()=>go(view+1);$('n3').onclick=()=>go(H.length);$('moves').onclick=e=>{const b=e.target.closest('button');b&&go(+b.dataset.i)};
 addEventListener('keydown',e=>{if(!G||/INPUT|SELECT/.test(e.target.tagName))return;const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!d||e.altKey||e.ctrlKey||e.metaKey)return;e.preventDefault();if(cells.includes(document.activeElement))document.activeElement.blur();if(!drag)go(view+d)});
@@ -326,7 +326,13 @@ $('pgn').onclick=e=>{const g=new Chess();g.setHeader('White',who('w'));g.setHead
 setInterval(()=>{const n=performance.now(),d=n-last;last=n;if(!G||G.result||!G.tc[0]||!H.length||busy||(G.mode==='net'&&!net.ready))return;const c=C.turn();G.clock[c]-=d;clocks();
  const lim=G.mode==='net'&&c!==G.side?-4000:0;if(G.clock[c]<=lim){if(G.mode==='net'){if(c===G.side)net.me.flag=true;else net.me.claim=true;send()}
   const alone=C.board().flat().filter(p=>p&&p.color!==c).length===1;finish(alone?{w:'d',why:'time ran out, but not enough pieces to win'}:{w:other(c),why:'on time'})}},100);
-addEventListener('pagehide',()=>G&&save());
+/* leaving the page gives up the game: online the opponent is told now, and again on the next visit in case the message got lost */
+addEventListener('pagehide',()=>{const n=net;if(!n||!n.ready||G.result)return;store.set(LEFT,{code:G.code,side:G.side});if(own){Object.assign(n.me,{resign:true,quit:true});n.ref.set(JSON.parse(JSON.stringify(n.me))).catch(()=>{})}});
+addEventListener('pageshow',e=>e.persisted&&location.reload());
+async function giveUp({code,side}){try{const db=await getDb(),ref=seat(db,code,side),me=(await ref.get()).data();if(me&&me.id===uid&&!me.resign)await ref.set({...me,resign:true,quit:true});store.set(LEFT,null)}catch{}}
+/* an opponent who stays disconnected for a minute has left; shorter drops only show a message */
+const AWAY='Your opponent lost the connection. If they are not back within a minute, you win.';
+setInterval(()=>{const n=net;if(!n||!n.ready||!n.ref.away||G.result)return;const ms=n.ref.away();if(ms>=6e4){note='';n.me.gone=true;send();finish({w:G.side,why:LEAVE})}else if(ms>3000){if(note!==AWAY)say(AWAY)}else if(note===AWAY)say('')},1000);
 
 /* online: each player writes only their own document */
 const uid=(()=>{let u=store.get('chess-beginners-id');if(!u){u=Array.from(crypto.getRandomValues(new Uint8Array(9)),x=>x.toString(36)).join('');store.set('chess-beginners-id',u)}return u})();
@@ -335,15 +341,15 @@ const getDb=()=>own?own(uid):Promise.race([window.claude&&claude.use?claude.use(
 const seat=(db,code,c)=>db.doc(`games/${code}/seats/${c}`);
 function send(){const n=net;n.dirty=true;if(n.sending)return;n.sending=true;(async()=>{let bad=0;while(n.dirty&&net===n){n.dirty=false;try{await n.ref.set(JSON.parse(JSON.stringify(n.me)));if(bad){bad=0;say('')}}catch(e){if(++bad>6&&!own||e&&e.code==='invalid_argument'){say("Your move couldn't be sent. Reload the page.");break}n.dirty=true;say('Weak connection, sending your move again.');await new Promise(r=>setTimeout(r,800*Math.min(bad,6)))}}n.sending=false})()}
 function settle(){const {me,op}=net;if(op&&G.result)follow();if(op&&!G.result){let r=null;const o=other(G.side);
- if(op.resign)r={w:G.side,why:'by resignation'};else if(op.flag)r={w:G.side,why:'on time'};else if(op.claim)r={w:o,why:'on time'};else if(me.draw>0&&me.draw===op.draw)r={w:'d',why:'by agreement'};
+ if(op.resign)r={w:G.side,why:op.quit?LEAVE:'by resignation'};else if(op.gone)r={w:o,why:'the connection was lost for too long'};else if(op.flag)r={w:G.side,why:'on time'};else if(op.claim)r={w:o,why:'on time'};else if(me.draw>0&&me.draw===op.draw)r={w:'d',why:'by agreement'};
  if(r)return finish(r)}refresh()}
-function sync(d){const n=net,arr=x=>Array.isArray(x)?x:[];if(!d)return;const first=!n.ready;n.op={name:String(d.name||'Opponent').slice(0,20),moves:arr(d.moves).map(String),left:arr(d.left),draw:d.draw,resign:!!d.resign,flag:!!d.flag,claim:!!d.claim,rematch:/^[A-Z2-9]{5}$/.test(d.rematch)?d.rematch:''};n.ready=true;if(first)last=performance.now();
+function sync(d){const n=net,arr=x=>Array.isArray(x)?x:[];if(!d)return;const first=!n.ready;n.op={name:String(d.name||'Opponent').slice(0,20),moves:arr(d.moves).map(String),left:arr(d.left),draw:d.draw,resign:!!d.resign,quit:!!d.quit,gone:!!d.gone,flag:!!d.flag,claim:!!d.claim,rematch:/^[A-Z2-9]{5}$/.test(d.rematch)?d.rematch:''};n.ready=true;if(first)last=performance.now();
  const o=other(G.side);if(Number.isInteger(d.hints))G.hints[o]=Math.max(0,Math.min(5,d.hints));
  for(;;){if(G.result||C.turn()!==o)break;const k=H.filter(m=>m.color===o).length,u=n.op.moves[k];if(!u)break;if(!play(u,true,true)){say('Received an illegal move from your opponent.');break}if(Number.isFinite(n.op.left[k]))G.clock[o]=n.op.left[k]}
  settle()}
 function attach(db,me){const o=other(G.side);net={me,op:null,ready:false,ref:seat(db,G.code,G.side)};const n=net;let t=setTimeout(()=>net===n&&!n.heard&&say("Can't reach the server yet. Still trying."),10000);
  n.off=seat(db,G.code,o).onSnapshot(s=>{if(net!==n)return;if(!s.metadata.fromCache){n.heard=1;clearTimeout(t);if(note.startsWith("Can't"))note=''}if(s.exists)sync(s.data())},()=>{clearTimeout(t);net===n&&say('The online connection was lost. Reload the page to continue.')})}
-const blank=()=>({id:uid,name:$('name').value.trim()||'Player',moves:[],left:[],hints:5,draw:0,resign:false,flag:false,claim:false,rematch:''});
+const blank=()=>({id:uid,name:$('name').value.trim()||'Player',moves:[],left:[],hints:5,draw:0,resign:false,quit:false,gone:false,flag:false,claim:false,rematch:''});
 const fail=t=>{$('err').textContent=t;$('err').hidden=!t};
 const NODB=own?"Can't connect. Check your internet and try again.":'Online play here needs the page open on claude.ai, signed in with an account that can edit it.';
 async function room(db,side,tc){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',code=Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>A[x%A.length]).join(''),me=blank();
@@ -366,7 +372,7 @@ async function join(code){const db=await getDb();if(!db)return fail(NODB);
   if(s&&s.id===uid){side=hs;me=s}else{const ref=seat(db,code,side),a=await ref.acquire({holder:uid,ttlMs:5000}),q=await ref.get(),v=q.exists&&q.data();if(v&&v.id===uid)me=v;else if(v&&v.id||!a.acquired)return fail('This game already has two players.');else{me=blank();await ref.set(me)}}
   resume(db,code,side,tc,JSON.parse(JSON.stringify(me)))}catch(e){fail(e&&e.text||NODB)}}
 async function resume(db,code,side,tc,me){const o=(await seat(db,code,other(side)).get()).data(),w=side==='w'?me:o,b=side==='w'?o:me,list=[];for(let i=0;;i++){const u=(i%2?b:w)?.moves?.[i>>1];if(!u)break;list.push(String(u))}
- begin('net',side,tc,0,code);try{rebuild(list)}catch{return fail("The saved game can't be read.")}G.moves=H.map(uci);G.hints[side]=me.hints;for(const [c,x] of [['w',w],['b',b]])if(x&&x.left&&x.left.length)G.clock[c]=x.left[x.left.length-1];G.result=ended()||(me.resign||me.flag?{w:other(side),why:me.resign?'by resignation':'on time'}:me.claim?{w:side,why:'on time'}:null);attach(db,me);refresh()}
+ begin('net',side,tc,0,code);try{rebuild(list)}catch{return fail("The saved game can't be read.")}G.moves=H.map(uci);G.hints[side]=me.hints;for(const [c,x] of [['w',w],['b',b]])if(x&&x.left&&x.left.length)G.clock[c]=x.left[x.left.length-1];G.result=ended()||(me.resign||me.flag?{w:other(side),why:me.resign?'by resignation':'on time'}:me.claim?{w:side,why:'on time'}:me.gone?{w:side,why:LEAVE}:null);if(own&&location.hash==='#'+code)history.replaceState(null,'',location.pathname+location.search);attach(db,me);refresh()}
 
 /* ---- Orla the owl: a fact about recent chess (2020 on, checked December 2026) every two minutes, never during a game ---- */
 const FACTS=["In December 2026, Javokhir Sindarov of Uzbekistan became world champion at 21, beating Gukesh Dommaraju 7½ to 5½ near Geneva.",
@@ -481,7 +487,7 @@ function menu(b,m,on){for(const [x,y] of MENUS){const o=y===m&&on;$(y).hidden=!o
 for(const [b,m] of MENUS)$(b).onclick=e=>{e.stopPropagation();menu(b,m,$(m).hidden)};
 addEventListener('pointerdown',e=>{if(!e.target.closest('.menu,#newBtn,#gear,#other'))menu()});
 addEventListener('keydown',e=>{if(e.key==='Escape'){const o=MENUS.find(x=>!$(x[1]).hidden);if(o){menu();$(o[0]).focus()}}});
-function toSetup(){leave();G=null;C=new Chess();H=[];view=0;flip=false;store.set(KEY,null);modes();refresh();menu()}
+function toSetup(){leave();G=null;C=new Chess();H=[];view=0;flip=false;modes();refresh();menu()}
 const quick=id=>{toSetup();$(id).checked=true;modes();$('form').requestSubmit()};
 $('mRe').onclick=()=>{menu();rematch()};$('mBotGo').onclick=()=>quick('mBot');$('mDuoGo').onclick=()=>quick('mDuo');$('mMore').onclick=$('noRoom').onclick=toSetup;
 /* settings */
@@ -489,7 +495,7 @@ const dark=matchMedia('(prefers-color-scheme:dark)');
 function applySet(){document.documentElement.dataset.mode=SET.theme==='dark'||SET.theme==='auto'&&dark.matches?'dark':'light';$('preNote').textContent={off:'You can move only on your own turn.',one:"Plan one move during your opponent's turn.",many:"Plan several moves in a row during your opponent's turn."}[SET.pre]+(SET.pre==='off'?'':' Right-click or tap an empty square to cancel. A premoved pawn becomes a queen.')}
 for(const k of ['theme','pre','facts'])document.querySelectorAll(`[name=${k}]`).forEach(x=>{x.checked=SET[k]===x.value;x.onchange=()=>{SET[k]=x.value;store.set('chess-beginners-settings',SET);if(k==='pre'){Q=[];sel=null;refresh()}k==='theme'&&document.startViewTransition&&!calm()?document.startViewTransition(applySet):applySet()}});
 dark.addEventListener('change',applySet);applySet();
-function start(d){const s=d&&d.moves?d:store.get(KEY);$('name').value=store.get('chess-beginners-name')||'';modes();
+function start(d){const s=d&&d.moves?d:null,left=store.get(LEFT);try{localStorage.removeItem(KEY)}catch{}if(left)s?store.set(LEFT,null):giveUp(left);$('name').value=store.get('chess-beginners-name')||'';modes();
  if(s&&Array.isArray(s.moves)&&!(s.mode==='net'&&/^#[A-Z2-9]{5}$/.test(location.hash)&&location.hash!=='#'+s.code)){if(s.mode==='net'){$('mNet').checked=true;$('codeIn').value=s.code||'';modes();refresh();if(!s.result&&s.code)wait($('joinBtn'),()=>join(s.code));return}
   try{begin(s.mode,s.side,s.tc,s.level);rebuild(s.moves);Object.assign(G,{moves:s.moves,clock:s.clock,hints:s.hints,result:s.result,cache:s.cache,review:s.review});$('lvl').value=s.level;$('tc').value=s.tc.join(',');flip=!!s.flip;$('auto').checked=!!s.auto}catch{G=null;C=new Chess();H=[];view=0}}
  const inv=/^#([A-Z2-9]{5})$/.exec(location.hash);if(inv&&!(G&&!G.result&&H.length)){leave();G=null;C=new Chess();H=[];view=0;flip=false;$('mNet').checked=true;$('codeIn').value=inv[1];modes()}
