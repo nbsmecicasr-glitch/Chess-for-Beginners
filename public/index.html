@@ -362,27 +362,30 @@ async function join(code){const db=await getDb();if(!db)return fail(NODB);
 async function resume(db,code,side,tc,me){const o=(await seat(db,code,other(side)).get()).data(),w=side==='w'?me:o,b=side==='w'?o:me,list=[];for(let i=0;;i++){const u=(i%2?b:w)?.moves?.[i>>1];if(!u)break;list.push(String(u))}
  begin('net',side,tc,0,code);try{rebuild(list)}catch{return fail("The saved game can't be read.")}G.moves=H.map(uci);G.hints[side]=me.hints;for(const [c,x] of [['w',w],['b',b]])if(x&&x.left&&x.left.length)G.clock[c]=x.left[x.left.length-1];G.result=ended()||(me.resign||me.flag?{w:other(side),why:me.resign?'by resignation':'on time'}:me.claim?{w:side,why:'on time'}:null);attach(db,me);refresh()}
 
-/* ---- Orla the owl: a chess fact every two minutes, never during a game ---- */
-const FACTS=["The first official World Championship match was played in 1886. Wilhelm Steinitz beat Johannes Zukertort.",
-"Judit Polgár became a grandmaster in 1991 at 15 years and 4 months, the youngest ever at that time.",
-"In June 1970, the two cosmonauts aboard Soyuz 9 played a chess game against people on Earth. It ended in a draw.",
-"The queen used to be one of the weakest pieces. She got her modern powers only in the 15th century.",
-"The word checkmate comes from the Persian “shah mat”, which means the king is helpless.",
-"In 1950, Claude Shannon estimated about 10 to the power of 120 possible chess games. That is far more than the atoms in the visible universe.",
-"The Lewis chessmen, found in Scotland in 1831, were carved in the 12th century, mostly from walrus ivory. Some of the rooks are biting their shields!",
-"Vera Menchik won the first Women's World Championship in 1927. She dropped only half a point in 11 games.",
-"The Turk was a famous chess machine of the 1700s. Its secret: a strong human player was hiding inside.",
-"Gukesh Dommaraju won the World Championship in 2024 at just 18 years old.",
-"Abhimanyu Mishra became a grandmaster in 2021, when he was 12 years, 4 months and 25 days old.",
-"The highest official rating in classical chess is 2882. Magnus Carlsen first reached it in May 2014.",
-"In 1997, IBM's Deep Blue became the first computer to beat a reigning world champion, Garry Kasparov, in a match.",
-"In 2010, 20,500 people played chess at the same time in Ahmedabad, India.",
-"The longest World Championship game so far had 136 moves and took almost 8 hours. Magnus Carlsen beat Ian Nepomniachtchi in it in 2021.",
-"July 20 is World Chess Day. The International Chess Federation was founded in Paris in 1924.",
-"Chess ratings are named after Arpad Elo, the physics professor who designed the system.",
-"After each player has made just one move, 400 different positions are possible.",
-"The shortest possible checkmate takes only two moves. It is called fool's mate, and Black delivers it.",
-"A knight can visit all 64 squares of the board, landing on each one exactly once. That path is a knight's tour."];
+/* ---- Orla the owl: a fact about recent chess (2020 on, checked December 2026) every two minutes, never during a game ---- */
+const FACTS=["In December 2026, Javokhir Sindarov of Uzbekistan became world champion at 21, beating Gukesh Dommaraju 7½ to 5½ near Geneva.",
+"Game 2 of the 2026 World Championship match lasted only 57 minutes, the second-fastest game in the history of the title match.",
+"In December 2024, Gukesh Dommaraju became the youngest undisputed world champion ever. He was 18.",
+"The 2024 World Championship was decided in the very last game, when Ding Liren made a mistake in a long endgame against Gukesh.",
+"In 2023, Ding Liren became the first world champion from China. He won the title in the last game of a rapid tiebreak.",
+"In 2022, Magnus Carlsen chose not to defend his world title. He said he was not motivated to play another match.",
+"Game 6 of the 2021 World Championship had 136 moves and lasted almost 8 hours. Magnus Carlsen beat Ian Nepomniachtchi.",
+"In 2021, Abhimanyu Mishra became the youngest grandmaster in history, at 12 years, 4 months and 25 days.",
+"In September 2025, Abhimanyu Mishra beat Gukesh at 16, becoming the youngest player to beat a reigning world champion.",
+"In May 2026, Faustino Oro of Argentina earned his last grandmaster norm at 12. Only Abhimanyu Mishra had done it younger.",
+"At the 2024 Chess Olympiad in Budapest, India won gold in both the Open and the Women's sections.",
+"India's Open team scored a record 21 out of 22 match points at the 2024 Chess Olympiad.",
+"At the 2026 Chess Olympiad in Samarkand, Uzbekistan won the Open section at home, and China won the Women's section.",
+"In November 2025, Javokhir Sindarov won the World Cup at 19, the youngest winner ever. A year later he was world champion.",
+"In July 2025, Divya Deshmukh won the Women's World Cup, beating Koneru Humpy in an all-Indian final.",
+"In April 2025, Ju Wenjun kept her women's world title, beating Tan Zhongyi 6½ to 2½.",
+"In April 2026, Vaishali Rameshbabu won the Women's Candidates and earned a title match against Ju Wenjun.",
+"In December 2025, Magnus Carlsen won both the World Rapid and the World Blitz Championships in Doha, only days apart.",
+"Chess is an esport now! Magnus Carlsen won the chess event at the Esports World Cup in 2025 and again in 2026.",
+"In February 2026, Magnus Carlsen beat Fabiano Caruana to win the Freestyle World Championship, where the pieces start in shuffled places.",
+"In January 2025, Roman Shogdzhiev scored an International Master norm at just 9 years old, the youngest player to do it.",
+"In April 2026, Roman Dehtiarov won the European Championship without being a grandmaster yet. The win earned him the title.",
+"In 2020, the series The Queen's Gambit was watched by 62 million households in its first 28 days, and chess set sales jumped."];
 let fIdle=112,fLast=Date.now(),fOpen=0,fTalk=0,fBag=[];
 const fBusy=()=>G&&!G.result&&!(G.mode==='net'&&net&&!net.ready)||$('promo').hidden===false||rev.on||document.hidden;
 function hideFact(){clearInterval(fTalk);fOpen=0;const f=$('fact');f.classList.remove('in');clearTimeout(f._t);f._t=setTimeout(()=>f.hidden=true,450)}
