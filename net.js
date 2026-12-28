@@ -1,0 +1,133 @@
+// Online fără server propriu: cele două browsere vorbesc direct (WebRTC).
+// Cel care creează jocul ține camera în browserul lui; PeerJS doar le face cunoștință.
+window.LicuriciNet = (() => {
+  const rooms = {}, KEY = 'licurici-camera-', opts = window.LICURICI_PEER || {};
+  const load = c => { try { return JSON.parse(localStorage.getItem(KEY + c)); } catch { return null; } };
+  const keep = (c, d) => { try { localStorage.setItem(KEY + c, JSON.stringify(d)); } catch {} };
+  const int = (v, a, b) => (Number.isFinite(v) ? Math.min(b, Math.max(a, Math.round(v))) : a);
+  const ABSENT = { code: 'unavailable', text: 'Nu găsesc jocul. Verifică linkul sau codul și roagă-ți prietenul să țină pagina jocului deschisă.' };
+
+  // Verificările camerei: fiecare scrie doar pe locul lui, mutările doar se adaugă, hinturile doar scad.
+  function seat(d, side, v, uid) {
+    const old = d[side], other = d[side === 'w' ? 'b' : 'w'];
+    if (!d.meta || !v || typeof v !== 'object' || (old && old.id !== uid) || (other && other.id === uid)) return null;
+    const moves = Array.isArray(v.moves) ? v.moves : [], had = old ? old.moves : [], theirs = other ? other.moves.length : 0;
+    if (moves.length > 600 || moves.length > Math.max(side === 'w' ? theirs + 1 : theirs, had.length) || had.some((u, i) => u !== moves[i])) return null;
+    if (moves.some(u => typeof u !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u))) return null;
+    return {
+      id: uid, name: String(v.name || 'Jucător').slice(0, 20), moves, left: moves.map((_, i) => int(v.left?.[i], 0, 1e8)),
+      hints: Math.min(old ? old.hints : 5, int(v.hints, 0, 5)), draw: int(v.draw, 0, 1200),
+      resign: !!(v.resign || old?.resign), flag: !!(v.flag || old?.flag), claim: !!(v.claim || old?.claim)
+    };
+  }
+  const view = (p, d, uid) => (!d || p === 'meta' ? d || null : { ...d, id: d.id === uid ? uid : 'ocupat' });
+
+  function room(code, uid) {
+    if (rooms[code]) return rooms[code];
+    const subs = new Map(), id = 'licurici-' + code.toLowerCase();
+    const snap = d => ({ exists: !!d, data: () => d || undefined, metadata: { fromCache: false } });
+    const emit = (p, d) => { for (const f of subs.get(p) || []) f(snap(d)); };
+    let data = load(code), call;
+
+    /* gazda */
+    let hosting = null;
+    const conns = new Set();
+    function host() {
+      return hosting || (hosting = new Promise((ok, no) => {
+        const t = setTimeout(() => no({ code: 'unavailable' }), 12000);
+        (function up() {
+          const peer = new Peer(id, opts);
+          let dead = false;
+          const again = () => { if (dead) return; dead = true; peer.destroy(); setTimeout(up, 3000); };
+          peer.on('open', () => { clearTimeout(t); ok(); });
+          peer.on('disconnected', () => { if (!dead) setTimeout(() => { if (!dead && !peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch { again(); } }, 1500); });
+          peer.on('error', e => { if (['unavailable-id', 'network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { if (!conns.size) again(); } });
+          peer.on('connection', c => {
+            let heard = Date.now();
+            const t = setInterval(() => { if (Date.now() - heard > 20000) c.close(); else if (c.open) c.send({ ping: 1 }); }, 5000);
+            const off = () => { clearInterval(t); conns.delete(c); };
+            c.on('open', () => conns.add(c)); c.on('close', off); c.on('error', off);
+            c.on('data', m => {
+              heard = Date.now();
+              if (!m || typeof m !== 'object' || m.ping) return;
+              const { op, path, uid } = m;
+              if (!['meta', 'w', 'b'].includes(path) || typeof uid !== 'string' || uid.length < 8 || uid.length > 64) return c.send({ id: m.id, error: 'invalid_argument' });
+              if (op === 'get') return c.send({ id: m.id, data: view(path, data[path], uid) });
+              const next = op === 'set' && path !== 'meta' ? seat(data, path, m.data, uid) : null;
+              if (!next) return c.send({ id: m.id, error: 'invalid_argument' });
+              write(path, next, c); c.send({ id: m.id, data: null }); emit(path, view(path, next, null));
+            });
+          });
+        })();
+      }));
+    }
+    function write(p, d, from) { data[p] = d; keep(code, data); for (const c of conns) if (c !== from && c.open) c.send({ path: p, data: view(p, d, null) }); }
+    async function hostCall(op, p, d) {
+      if (op === 'get') return view(p, data[p], uid);
+      const next = p === 'meta' ? d : seat(data, p, d, uid);
+      if (!next) throw { code: 'invalid_argument' };
+      write(p, next); return null;
+    }
+
+    /* invitatul */
+    let conn = null, opening = null, n = 0, tries = 0;
+    const wait = new Map();
+    const open = () => opening || (opening = new Promise((ok, no) => {
+      const peer = new Peer(opts);
+      let done = false, heard = Date.now(), beat;
+      const end = why => {
+        if (done) return; done = true; clearTimeout(t); clearInterval(beat); opening = conn = null; peer.destroy(); no(why);
+        for (const w of wait.values()) w.no(why); wait.clear();
+        if (subs.size) setTimeout(() => open().catch(() => {}), Math.min(8000, 800 * 2 ** tries++));
+      };
+      const t = setTimeout(() => end(ABSENT), 15000);
+      peer.on('error', e => end(e.type === 'peer-unavailable' ? ABSENT : { code: 'unavailable' }));
+      peer.on('open', () => {
+        const c = peer.connect(id, { reliable: true, serialization: 'json' });
+        c.on('open', () => {
+          clearTimeout(t); conn = c; tries = 0; heard = Date.now(); ok();
+          beat = setInterval(() => { if (Date.now() - heard > 20000) end({ code: 'unavailable' }); else if (c.open) c.send({ ping: 1 }); }, 5000);
+          for (const p of subs.keys()) guestCall('get', p).then(d => emit(p, d), () => {});
+        });
+        c.on('data', m => {
+          heard = Date.now();
+          if (!m || typeof m !== 'object' || m.ping) return;
+          if (m.id) { const w = wait.get(m.id); wait.delete(m.id); if (w) m.error ? w.no({ code: m.error }) : w.ok(m.data); }
+          else if (typeof m.path === 'string') emit(m.path, m.data);
+        });
+        c.on('close', () => end({ code: 'unavailable' })); c.on('error', () => end({ code: 'unavailable' }));
+      });
+    }));
+    async function guestCall(op, path, d) {
+      await open();
+      return new Promise((ok, no) => {
+        const k = ++n, t = setTimeout(() => { wait.delete(k); no({ code: 'unavailable' }); }, 10000);
+        wait.set(k, { ok: v => { clearTimeout(t); ok(v); }, no: v => { clearTimeout(t); no(v); } });
+        conn.send({ id: k, op, path, uid, data: d });
+      });
+    }
+
+    call = (op, p, d) => (data ? hostCall : guestCall)(op, p, d);
+    if (data) host().catch(() => {});
+    return rooms[code] = {
+      snap, call,
+      async create(meta) { data = {}; try { await host(); } catch (e) { delete rooms[code]; throw e; } write('meta', meta); },
+      sub(p, f) {
+        if (!subs.has(p)) subs.set(p, new Set());
+        subs.get(p).add(f); call('get', p).then(d => f(snap(d)), () => {});
+        return () => { subs.get(p)?.delete(f); if (!subs.get(p)?.size) subs.delete(p); };
+      }
+    };
+  }
+  return async uid => ({
+    doc(path) {
+      const [, code, , side] = path.split('/'), p = side || 'meta', r = room(code, uid);
+      return {
+        get: async () => r.snap(await r.call('get', p)),
+        set: d => (p === 'meta' ? r.create(d) : r.call('set', p, d)),
+        acquire: async () => ({ acquired: true }), // gazda acceptă un singur jucător pe loc
+        onSnapshot: f => r.sub(p, f)
+      };
+    }
+  });
+})();
