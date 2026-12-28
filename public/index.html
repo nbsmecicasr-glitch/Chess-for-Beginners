@@ -203,7 +203,7 @@ $('undo').onclick=()=>{if(G.result||busy)return;let k=1;if(G.mode==='bot')k=C.tu
 $('resign').onclick=()=>{if(armed!==1){armed=1;return refresh()}armed=0;const l=G.mode==='duo'?C.turn():G.side;if(G.mode==='net'){net.me.resign=true;send()}finish({w:other(l),why:'abandon'})};
 $('draw').onclick=()=>{if(G.mode==='net'){const o=offer();net.me.draw=o?net.op.draw:H.length;send();return settle()}if(armed!==2){armed=2;return refresh()}armed=0;finish({w:'d',why:'de comun acord'})};
 async function copy(b,t){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiat'}catch{b.textContent='Nu s-a putut copia'}setTimeout(()=>b.textContent=o,1500)}
-$('copyCode').onclick=e=>copy(e.target,own?location.origin+'/#'+G.code:G.code);
+$('copyCode').onclick=e=>copy(e.target,own?location.href.split('#')[0]+'#'+G.code:G.code);
 $('pgn').onclick=e=>{const g=new Chess();g.setHeader('White',who('w'));g.setHeader('Black',who('b'));for(const u of G.moves)g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});g.setHeader('Result',G.result?{w:'1-0',b:'0-1',d:'1/2-1/2'}[G.result.w]:'*');copy(e.target,g.pgn())};
 setInterval(()=>{const n=performance.now(),d=n-last;last=n;if(!G||G.result||!G.tc[0]||!H.length||busy||(G.mode==='net'&&!net.ready))return;const c=C.turn();G.clock[c]-=d;clocks();
  const lim=G.mode==='net'&&c!==G.side?-4000:0;if(G.clock[c]<=lim){if(G.mode==='net'){if(c===G.side)net.me.flag=true;else net.me.claim=true;send()}
@@ -215,7 +215,7 @@ const uid=(()=>{let u=store.get('licurici-id');if(!u){u=Array.from(crypto.getRan
 const offer=()=>net&&net.op&&Number.isInteger(net.op.draw)&&net.op.draw>0&&H.length-net.op.draw<=1&&net.me.draw!==net.op.draw;
 const getDb=()=>own?own(uid):Promise.race([window.claude&&claude.use?claude.use('db'):null,new Promise(r=>setTimeout(()=>r(null),12000))]);
 const seat=(db,code,c)=>db.doc(`games/${code}/seats/${c}`);
-function send(){const n=net;n.dirty=true;if(n.sending)return;n.sending=true;(async()=>{let bad=0;while(n.dirty&&net===n){n.dirty=false;try{await n.ref.set(JSON.parse(JSON.stringify(n.me)));if(bad){bad=0;say('')}}catch(e){if(++bad>6||e&&e.code==='invalid_argument'){say('Mutarea nu a putut fi trimisă. Reîncarcă pagina.');break}n.dirty=true;say('Conexiune slabă, retrimit mutarea.');await new Promise(r=>setTimeout(r,800*bad))}}n.sending=false})()}
+function send(){const n=net;n.dirty=true;if(n.sending)return;n.sending=true;(async()=>{let bad=0;while(n.dirty&&net===n){n.dirty=false;try{await n.ref.set(JSON.parse(JSON.stringify(n.me)));if(bad){bad=0;say('')}}catch(e){if(++bad>6&&!own||e&&e.code==='invalid_argument'){say('Mutarea nu a putut fi trimisă. Reîncarcă pagina.');break}n.dirty=true;say('Conexiune slabă, retrimit mutarea.');await new Promise(r=>setTimeout(r,800*Math.min(bad,6)))}}n.sending=false})()}
 function settle(){const {me,op}=net;if(op&&!G.result){let r=null;const o=other(G.side);
  if(op.resign)r={w:G.side,why:'abandon'};else if(op.flag)r={w:G.side,why:'timp expirat'};else if(op.claim)r={w:o,why:'timp expirat'};else if(me.draw>0&&me.draw===op.draw)r={w:'d',why:'de comun acord'};
  if(r)return finish(r)}refresh()}
@@ -234,7 +234,7 @@ async function join(code){const db=await getDb();if(!db)return fail(NODB);
  try{const g=await db.doc('games/'+code).get();if(!g.exists)return fail('Nu există niciun joc cu acest cod.');const d=g.data(),tc=[+d.tc?.[0]||0,+d.tc?.[1]||0],hs=d.side==='b'?'b':'w';
   let side=other(hs),s=(await seat(db,code,hs).get()).data(),me;
   if(s&&s.id===uid){side=hs;me=s}else{const ref=seat(db,code,side),a=await ref.acquire({holder:uid,ttlMs:5000}),q=await ref.get(),v=q.exists&&q.data();if(v&&v.id===uid)me=v;else if(v&&v.id||!a.acquired)return fail('Jocul are deja doi jucători.');else{me=blank();await ref.set(me)}}
-  resume(db,code,side,tc,JSON.parse(JSON.stringify(me)))}catch(e){fail(NODB)}}
+  resume(db,code,side,tc,JSON.parse(JSON.stringify(me)))}catch(e){fail(e&&e.text||NODB)}}
 async function resume(db,code,side,tc,me){const o=(await seat(db,code,other(side)).get()).data(),w=side==='w'?me:o,b=side==='w'?o:me,list=[];for(let i=0;;i++){const u=(i%2?b:w)?.moves?.[i>>1];if(!u)break;list.push(String(u))}
  begin('net',side,tc,0,code);try{rebuild(list)}catch{return fail('Partida salvată nu poate fi citită.')}G.moves=H.map(uci);G.hints[side]=me.hints;for(const [c,x] of [['w',w],['b',b]])if(x&&x.left&&x.left.length)G.clock[c]=x.left[x.left.length-1];G.result=ended()||(me.resign||me.flag?{w:other(side),why:me.resign?'abandon':'timp expirat'}:me.claim?{w:side,why:'timp expirat'}:null);attach(db,me);refresh()}
 
