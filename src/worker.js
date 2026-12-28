@@ -50,7 +50,8 @@ export class Room extends DurableObject {
       id: uid, name: String(d.name || 'Player').slice(0, 20), moves,
       left: moves.map((_, i) => int(d.left?.[i], 0, 1e8)),
       hints: Math.min(old ? old.hints : 5, int(d.hints, 0, 5)), // starts at 5 and only goes down
-      draw: int(d.draw, 0, 1200), resign: !!(d.resign || old?.resign), flag: !!(d.flag || old?.flag), claim: !!(d.claim || old?.claim)
+      draw: int(d.draw, 0, 1200), resign: !!(d.resign || old?.resign), flag: !!(d.flag || old?.flag), claim: !!(d.claim || old?.claim),
+      rematch: /^[A-Z2-9]{5}$/.test(d.rematch) ? d.rematch : ''
     };
   }
 
