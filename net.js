@@ -1,13 +1,13 @@
-// Online fără server propriu: cele două browsere vorbesc direct (WebRTC).
-// Cel care creează jocul ține camera în browserul lui; PeerJS doar le face cunoștință.
+// Online play without a server of our own: the two browsers talk directly (WebRTC).
+// Whoever creates the game holds the room in their browser; PeerJS only introduces them.
 window.LicuriciNet = (() => {
   const rooms = {}, KEY = 'licurici-camera-', opts = window.LICURICI_PEER || {};
   const load = c => { try { return JSON.parse(localStorage.getItem(KEY + c)); } catch { return null; } };
   const keep = (c, d) => { try { localStorage.setItem(KEY + c, JSON.stringify(d)); } catch {} };
   const int = (v, a, b) => (Number.isFinite(v) ? Math.min(b, Math.max(a, Math.round(v))) : a);
-  const ABSENT = { code: 'unavailable', text: 'Nu găsesc jocul. Verifică linkul sau codul și roagă-ți prietenul să țină pagina jocului deschisă.' };
+  const ABSENT = { code: 'unavailable', text: "Can't find that game. Check the link or code, and ask your friend to keep the game page open." };
 
-  // Verificările camerei: fiecare scrie doar pe locul lui, mutările doar se adaugă, hinturile doar scad.
+  // Room checks: each player writes only their own seat, moves are only added, hints only go down.
   function seat(d, side, v, uid) {
     const old = d[side], other = d[side === 'w' ? 'b' : 'w'];
     if (!d.meta || !v || typeof v !== 'object' || (old && old.id !== uid) || (other && other.id === uid)) return null;
@@ -15,12 +15,12 @@ window.LicuriciNet = (() => {
     if (moves.length > 600 || moves.length > Math.max(side === 'w' ? theirs + 1 : theirs, had.length) || had.some((u, i) => u !== moves[i])) return null;
     if (moves.some(u => typeof u !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u))) return null;
     return {
-      id: uid, name: String(v.name || 'Jucător').slice(0, 20), moves, left: moves.map((_, i) => int(v.left?.[i], 0, 1e8)),
+      id: uid, name: String(v.name || 'Player').slice(0, 20), moves, left: moves.map((_, i) => int(v.left?.[i], 0, 1e8)),
       hints: Math.min(old ? old.hints : 5, int(v.hints, 0, 5)), draw: int(v.draw, 0, 1200),
       resign: !!(v.resign || old?.resign), flag: !!(v.flag || old?.flag), claim: !!(v.claim || old?.claim)
     };
   }
-  const view = (p, d, uid) => (!d || p === 'meta' ? d || null : { ...d, id: d.id === uid ? uid : 'ocupat' });
+  const view = (p, d, uid) => (!d || p === 'meta' ? d || null : { ...d, id: d.id === uid ? uid : 'taken' });
 
   function room(code, uid) {
     if (rooms[code]) return rooms[code];
@@ -29,7 +29,7 @@ window.LicuriciNet = (() => {
     const emit = (p, d) => { for (const f of subs.get(p) || []) f(snap(d)); };
     let data = load(code), call;
 
-    /* gazda */
+    /* host */
     let hosting = null;
     const conns = new Set();
     function host() {
@@ -69,7 +69,7 @@ window.LicuriciNet = (() => {
       write(p, next); return null;
     }
 
-    /* invitatul */
+    /* guest */
     let conn = null, opening = null, n = 0, tries = 0;
     const wait = new Map();
     const open = () => opening || (opening = new Promise((ok, no) => {
@@ -125,7 +125,7 @@ window.LicuriciNet = (() => {
       return {
         get: async () => r.snap(await r.call('get', p)),
         set: d => (p === 'meta' ? r.create(d) : r.call('set', p, d)),
-        acquire: async () => ({ acquired: true }), // gazda acceptă un singur jucător pe loc
+        acquire: async () => ({ acquired: true }), // the host accepts one player per seat
         onSnapshot: f => r.sub(p, f)
       };
     }
