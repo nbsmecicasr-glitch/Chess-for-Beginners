@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Chess for Beginners</title>
 <meta name="description" content="Play chess online with a friend, on one screen or against the computer. Every player gets 5 hints per game, each with an explanation.">
-<meta name="build" content="89024bed08">
+<meta name="build" content="96a0532a35">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>
@@ -43,7 +43,7 @@ button{cursor:pointer;font-weight:700}button:hover:not(:disabled){background:var
 .cap{grid-column:1/-1;display:flex;flex-wrap:wrap;height:22px;color:var(--soft);font-size:14px}.cap svg{width:20px;height:20px;margin-right:-4px}.cap span{margin-left:10px}
 #moves{display:grid;grid-template-columns:2.4em 1fr 1fr;align-content:start;height:190px;overflow:auto;background:var(--soft2);border-radius:14px;padding:8px}#moves span{color:var(--soft);padding:4px 6px}#moves button{all:unset;cursor:pointer;padding:4px 8px;border-radius:8px;font-weight:600}#moves button.cur{background:var(--btn)}#moves button:focus-visible{outline:2px solid var(--acc)}#moves p{grid-column:1/-1;margin:4px 6px;color:var(--soft)}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>button{flex:1 1 auto}#nav button{flex:1;padding:0}
-#msg{margin:0;min-height:1.5em;font-weight:600}.hint{font-size:18px;min-height:52px;width:100%}
+.lob{width:100%;min-height:52px;font-size:18px;font-weight:700}#msg{margin:0;min-height:1.5em;font-weight:600}.hint{font-size:18px;min-height:52px;width:100%}
 fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend,label.t{font-weight:700;padding:0 0 6px}
 .pick{display:grid;gap:8px}.pick label{display:flex;gap:10px;align-items:center;min-height:48px;padding:8px 14px;border-radius:12px;background:var(--soft2);border:2px solid transparent;cursor:pointer}.pick label:has(:checked){border-color:var(--acc)}.pick input{accent-color:var(--acc);min-height:0;width:18px;height:18px;flex:none}.pick small{display:block;font-size:14px;color:var(--soft)}
 form{display:grid;gap:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two label{display:grid;gap:4px;font-weight:700}select,input[type=text]{width:100%;font-weight:600}
@@ -51,7 +51,7 @@ form{display:grid;gap:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:1
 .chkl{display:flex;gap:10px;align-items:center;min-height:44px}.chkl input{accent-color:var(--acc);width:20px;height:20px;min-height:0}
 #about a{color:inherit}
 @media(min-width:680px){main{grid-template-columns:minmax(0,min(100%,calc(100vh - 72px))) minmax(250px,350px)}}
-@media(max-width:679px){main{padding:0 6px 24px;gap:12px}#frame{border-radius:14px}#setup{order:-1}#moves{height:130px}#play{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}#play>*{grid-column:1/-1;order:3}#play>.pl{grid-column:auto;order:0;grid-template-columns:minmax(0,1fr);align-content:start}#play>.pl>span:nth-child(4){display:none}#room{order:1!important}#msg{order:1!important}#rev{order:1!important}#why,#clr{order:2!important}#hint,#revGo{order:2!important}.clock{font-size:24px}.jar svg{width:17px;height:17px}.jar{gap:0}}@media(max-width:400px){.jar svg{width:14px;height:14px}.jar em{margin-left:4px}}
+@media(max-width:679px){main{padding:0 6px 24px;gap:12px}#frame{border-radius:14px}#setup{order:-1}#moves{height:130px}#play{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}#play>*{grid-column:1/-1;order:3}#play>.pl{grid-column:auto;order:0;grid-template-columns:minmax(0,1fr);align-content:start}#play>.pl>span:nth-child(4){display:none}#room{order:1!important}#msg{order:1!important}#rev{order:1!important}#why,#clr{order:2!important}#hint,#revGo{order:2!important}#play>#toMenu{order:1}.clock{font-size:24px}.jar svg{width:17px;height:17px}.jar{gap:0}}@media(max-width:400px){.jar svg{width:14px;height:14px}.jar em{margin-left:4px}}
 header{position:relative;z-index:20}header button{flex:none}#gear{width:44px;padding:0;display:grid;place-items:center}#gear svg{width:24px;height:24px}
 .menu{position:absolute;top:calc(100% - 4px);right:16px;width:min(330px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 40px var(--shade);padding:14px;display:grid;gap:8px}.menu::before{content:"";position:absolute;top:-8px;right:var(--tail,48px);width:14px;height:14px;background:inherit;border:solid var(--line);border-width:1px 0 0 1px;transform:rotate(45deg)}
 .menu>button{text-align:left;min-height:52px}.menu small{display:block;font-weight:400;font-size:14px;color:var(--soft)}.menu>p{margin:0;font-size:14px;color:var(--soft)}
@@ -59,6 +59,7 @@ header{position:relative;z-index:20}header button{flex:none}#gear{width:44px;pad
 #board button.pre{background:var(--prec);box-shadow:inset 0 0 0 100px var(--prec)}#board button.pre.sel{box-shadow:inset 0 0 0 100px var(--selc)}#board b{position:absolute;right:4px;top:3px;font:700 clamp(10px,1.6vw,14px)/1.4 "Nunito Sans",sans-serif;min-width:1.4em;text-align:center;border-radius:99px;background:var(--acc);color:var(--card);z-index:2;pointer-events:none}
 @media(max-width:480px){header{gap:8px}#mark{display:none}}
 #about{font-size:14px;color:var(--soft)}#about summary{cursor:pointer;padding:6px 0}#about p{margin:4px 0 0;line-height:1.5}
+@media(max-width:679px){#end .card{padding:12px 14px;gap:6px;width:calc(100% - 20px)}#end .card p{margin:0}#end .card svg{width:52px}#end h2{font-size:30px}#end .row{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}#end .row button{padding:0 6px;font-size:15px}#end .lob{min-height:46px}}@media(max-width:380px){#end .card svg{display:none}}
 /* before a game: only the options, no board */
 main.choose{grid-template-columns:minmax(0,520px);align-content:center;min-height:calc(100vh - 90px)}main.choose #setup{align-self:center;padding:26px}#frame{animation:rise .45s cubic-bezier(.2,.8,.3,1)}@media(max-width:679px){main.choose{padding:0 12px 24px}main.choose #setup{padding:18px}}
 /* smooth */
@@ -119,6 +120,7 @@ button:not(#board button):active:not(:disabled){transform:scale(.96)}
 <div id="room" hidden>Send your friend the link, and keep this page open for the whole game.<div id="code"></div><div class="row"><button id="copyCode">Copy invite link</button><button id="noRoom">Cancel game</button></div></div>
 <div id="rev" hidden><div class="top"><svg class="fox good" id="fox" viewBox="0 0 100 100" aria-hidden="true"><path class="tail" d="M76 84q24-2 18-32-3-8-9 0-1 16-16 22z" fill="#8cc7e8"/><path class="tail" d="M94 52q-3-8-9 0 0 6-2 10 8 0 11-10z" fill="#fff"/><path d="M30 96q-2-34 20-34t20 34z" fill="#8cc7e8"/><path d="M40 96q-1-22 10-24 11 2 10 24z" fill="#fff"/><path d="M33 68q17 10 34 0l1 8q-18 9-36 0z" fill="#cfc4fa"/><circle cx="50" cy="80" r="5" fill="#ffe08a" stroke="#6a62b8" stroke-width="2"/><g class="head"><path d="M20 8l20 16H60L80 8l1 32q-3 22-31 30Q22 62 19 40z" fill="#8cc7e8"/><path d="M25 16l10 9-9 8zM75 16l-10 9 9 8z" fill="#5f8fc4"/><path d="M19 41q16-3 24 8l7 9 7-9q8-11 24-8-3 21-31 29Q22 62 19 41z" fill="#fff"/><circle cx="37" cy="39" r="4.500" fill="#2f3463"/><circle cx="63" cy="39" r="4.500" fill="#2f3463"/><rect class="lid" x="31" y="33" width="12" height="12" fill="#8cc7e8"/><rect class="lid" x="57" y="33" width="12" height="12" fill="#8cc7e8"/><path class="brow l" d="M31 29h11" stroke="#5f8fc4" stroke-width="3.500" stroke-linecap="round"/><path class="brow r" d="M58 29h11" stroke="#5f8fc4" stroke-width="3.500" stroke-linecap="round"/><ellipse cx="50" cy="54" rx="5" ry="3.500" fill="#2f3463"/><path class="mouth" d="M43 59h14q-2 8-7 8t-7-8z" fill="#e58197"/></g></svg><div><span id="revG" hidden></span><div id="revW"></div><p id="revT" aria-live="polite"></p></div></div><div id="revBar"><i></i></div><div class="row" id="revNav"><button id="revP">Back</button><button class="go" id="revN">Next move</button><button id="revX">Close</button></div></div>
 <p id="msg" aria-live="polite"></p>
+<button class="go lob" id="toMenu" hidden>Back to menu</button>
 <button id="clr" hidden>Cancel premove</button>
 <div id="why" hidden></div>
 <div id="moves"></div>
@@ -198,9 +200,9 @@ function kingMove(c,delay){if(calm())return;const b=c.board().flat().find(p=>p&&
 /* end of game */
 let endT=0;function celebrate(){const r=G.result,E=$('end'),mate=r.why==='checkmate',at=G;clearTimeout(endT);if(mate&&!calm()){const F=$('frame');F.classList.remove('mate');F.offsetWidth;F.classList.add('mate')}
  endT=setTimeout(()=>{if(G!==at||!G.result)return;const lost=G.mode!=='duo'&&r.w!=='d'&&r.w!==G.side,w=r.w==='d'?'':who(r.w)==='You'?'You win!':who(r.w)+' wins!',K=['#a9cef2','#cfc4fa','#ffe59a','#ffc2cf','#bfe8dc'];
-  E.innerHTML=(mate&&!lost?Array.from({length:44},(_,i)=>`<i style="left:${Math.random()*100}%;background:${K[i%5]};animation-duration:${1.8+Math.random()*2}s;animation-delay:${Math.random()*.9}s"></i>`).join(''):'')+`<div class="card">${pc('k',r.w==='d'?'w':r.w)}<h2>${mate?'Checkmate!':r.w==='d'?'Draw':'Game over'}</h2><p><b></b></p><p></p><p id="askL" hidden></p><div class="row"><button class="go" id="revE">Review game</button><button id="again">Rematch</button><button id="other">New game</button><button id="look">See the board</button></div></div>`;
+  E.innerHTML=(mate&&!lost?Array.from({length:44},(_,i)=>`<i style="left:${Math.random()*100}%;background:${K[i%5]};animation-duration:${1.8+Math.random()*2}s;animation-delay:${Math.random()*.9}s"></i>`).join(''):'')+`<div class="card">${pc('k',r.w==='d'?'w':r.w)}<h2>${mate?'Checkmate!':r.w==='d'?'Draw':'Game over'}</h2><p><b></b></p><p></p><p id="askL" hidden></p><div class="row"><button class="go" id="revE">Review game</button><button id="again">Rematch</button><button id="other">New game</button><button id="look">See the board</button></div><button class="go lob" id="menE">Back to menu</button></div>`;
   const q=E.querySelectorAll('p');q[0].firstChild.textContent=w;q[0].hidden=!w;q[1].textContent=mate?'The king is attacked and has no way out.':r.why[0].toUpperCase()+r.why.slice(1)+'.';
-  E.hidden=false;E.classList.remove('pop');E.offsetWidth;E.classList.add('pop');$('look').onclick=()=>E.hidden=true;$('again').onclick=rematch;$('revE').hidden=!H.some((_,i)=>mineC(i));$('revE').onclick=review;$('other').onclick=e=>{e.stopPropagation();$('newBtn').scrollIntoView({block:'nearest'});menu('newBtn','newMenu',true)};labels();if(mate)[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.3),i*130))},mate?(calm()?300:2350):350)}
+  E.hidden=false;E.classList.remove('pop');E.offsetWidth;E.classList.add('pop');$('look').onclick=()=>E.hidden=true;$('menE').onclick=toSetup;$('again').onclick=rematch;$('revE').hidden=!H.some((_,i)=>mineC(i));$('revE').onclick=review;$('other').onclick=e=>{e.stopPropagation();$('newBtn').scrollIntoView({block:'nearest'});menu('newBtn','newMenu',true)};labels();if(mate)[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.3),i*130))},mate?(calm()?300:2350):350)}
 let drag=null;
 B.addEventListener('contextmenu',e=>{e.preventDefault();sel=null;Q.length?clearPre():draw()});
 B.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||e.button||!active())return;const s=sqAt(cells.indexOf(b)),p=pieceAt(s);
@@ -312,7 +314,7 @@ function refresh(anim){
  $('autoL').hidden=G.mode!=='duo';$('room').hidden=!(G.mode==='net'&&!net.ready&&!G.result);if(G.mode==='net')$('code').textContent=G.code;
  $('n0').disabled=$('n1').disabled=!view;$('n2').disabled=$('n3').disabled=live();
  const W=$('why'),sh=tip&&tip.why&&live()&&!G.result;W.hidden=!sh;if(sh)W.innerHTML=`<b>Why this move?</b><ul>${tip.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
- $('clr').hidden=!Q.length;$('clr').textContent=Q.length>1?'Cancel premoves':'Cancel premove';labels();panel();const RG=G.result&&!rev.on;$('hint').hidden=!!G.result;$('revGo').hidden=!RG||!H.some((_,i)=>mineC(i));$('msg').hidden=rev.on;
+ $('clr').hidden=!Q.length;$('clr').textContent=Q.length>1?'Cancel premoves':'Cancel premove';labels();panel();const RG=G.result&&!rev.on;$('hint').hidden=!!G.result;$('toMenu').hidden=!G.result;$('revGo').hidden=!RG||!H.some((_,i)=>mineC(i));$('msg').hidden=rev.on;
  clocks();status()}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const snap=()=>G?{...G,flip,auto:$('auto').checked}:null;
@@ -492,7 +494,7 @@ addEventListener('pointerdown',e=>{if(!e.target.closest('.menu,#newBtn,#gear,#ot
 addEventListener('keydown',e=>{if(e.key==='Escape'){const o=MENUS.find(x=>!$(x[1]).hidden);if(o){menu();$(o[0]).focus()}}});
 function toSetup(){leave();G=null;C=new Chess();H=[];view=0;flip=false;modes();refresh();menu()}
 const quick=id=>{toSetup();$(id).checked=true;modes();$('form').requestSubmit()};
-$('mRe').onclick=()=>{menu();rematch()};$('mBotGo').onclick=()=>quick('mBot');$('mDuoGo').onclick=()=>quick('mDuo');$('mMore').onclick=$('noRoom').onclick=toSetup;
+$('mRe').onclick=()=>{menu();rematch()};$('mBotGo').onclick=()=>quick('mBot');$('mDuoGo').onclick=()=>quick('mDuo');$('toMenu').onclick=$('mMore').onclick=$('noRoom').onclick=toSetup;
 /* settings */
 const dark=matchMedia('(prefers-color-scheme:dark)');
 function applySet(){document.documentElement.dataset.mode=SET.theme==='dark'||SET.theme==='auto'&&dark.matches?'dark':'light';$('preNote').textContent={off:'You can move only on your own turn.',one:"Plan one move during your opponent's turn.",many:"Plan several moves in a row during your opponent's turn."}[SET.pre]+(SET.pre==='off'?'':' Right-click or tap an empty square to cancel. A premoved pawn becomes a queen.')}
