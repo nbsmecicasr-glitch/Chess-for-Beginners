@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Chess for Beginners</title>
 <meta name="description" content="Play chess online with a friend, on one screen or against the computer. Every player gets 5 hints per game, each with an explanation.">
-<meta name="build" content="ab93d5cc59">
+<meta name="build" content="8e64218259">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>
@@ -58,6 +58,8 @@ header{position:relative;z-index:20}header button{flex:none}#gear{width:44px;pad
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}.seg label{display:grid;place-items:center;min-height:44px;border-radius:12px;border:2px solid transparent;background:var(--soft2);font-weight:600;cursor:pointer;text-align:center}.seg input{position:absolute;opacity:0;pointer-events:none;min-height:0}.seg label:has(:checked){border-color:var(--acc);background:var(--tipb)}.seg label:has(:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
 #board button.pre{background:var(--prec);box-shadow:inset 0 0 0 100px var(--prec)}#board button.pre.sel{box-shadow:inset 0 0 0 100px var(--selc)}#board b{position:absolute;right:4px;top:3px;font:700 clamp(10px,1.6vw,14px)/1.4 "Nunito Sans",sans-serif;min-width:1.4em;text-align:center;border-radius:99px;background:var(--acc);color:var(--card);z-index:2;pointer-events:none}
 @media(max-width:480px){header{gap:8px}#mark{display:none}}
+/* before a game: only the options, no board */
+main.choose{grid-template-columns:minmax(0,520px);align-content:center;min-height:calc(100vh - 150px)}main.choose #setup{align-self:center;padding:26px}#frame{animation:rise .45s cubic-bezier(.2,.8,.3,1)}@media(max-width:679px){main.choose{padding:0 12px 24px}main.choose #setup{padding:18px}}
 /* smooth */
 button,select,input,.pl,.seg label,.pick label{transition:background-color .2s,border-color .2s,color .2s,opacity .2s,transform .16s,box-shadow .2s}
 button:not(#board button):active:not(:disabled){transform:scale(.96)}
@@ -95,8 +97,8 @@ button:not(#board button):active:not(:disabled){transform:scale(.96)}
 <header><svg id="mark" style="--p:var(--wp);--o:var(--wo)" aria-hidden="true"><use href="#p"/></svg><h1>Chess for Beginners</h1><button id="newBtn" aria-haspopup="true" aria-expanded="false" aria-controls="newMenu" hidden>New game</button><button id="gear" aria-label="Settings" aria-haspopup="true" aria-expanded="false" aria-controls="setMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.800"/><circle cx="8" cy="17" r="2.800"/></svg></button>
 <div class="menu" id="newMenu" style="--tail:100px" hidden><button id="mRe">Rematch<small></small></button><button id="mRev">Review this game<small>Fizz grades your moves from 1 to 10</small></button><button id="mBotGo">New game vs computer<small></small></button><button id="mDuoGo">New game on this screen<small>Two players, same device</small></button><button id="mMore">Other options<small>Play online, change level, color or time</small></button></div>
 <div class="menu" id="setMenu" style="--tail:14px" hidden><h2>Settings</h2><fieldset><legend>Appearance</legend><div class="seg"><label><input type="radio" name="theme" id="thL" value="light">Light</label><label><input type="radio" name="theme" id="thD" value="dark">Dark</label><label><input type="radio" name="theme" id="thA" value="auto">Device</label></div></fieldset><fieldset><legend>Premoves</legend><div class="seg"><label><input type="radio" name="pre" id="prO" value="off">Off</label><label><input type="radio" name="pre" id="pr1" value="one">Single</label><label><input type="radio" name="pre" id="prM" value="many">Multiple</label></div><p id="preNote" style="margin:0;font-size:14px;color:var(--soft)"></p></fieldset><fieldset><legend>Chess facts between games</legend><div class="seg"><label><input type="radio" name="facts" id="faOn" value="on">On</label><label><input type="radio" name="facts" id="faOff" value="off">Off</label></div></fieldset></div></header>
-<main>
-<div id="frame"><div id="board" role="group" aria-label="Chessboard"></div><div id="promo" class="over" role="dialog" aria-label="Promote your pawn" hidden></div><div id="end" class="over" role="dialog" aria-label="Game over" hidden></div></div>
+<main class="choose">
+<div id="frame" hidden><div id="board" role="group" aria-label="Chessboard"></div><div id="promo" class="over" role="dialog" aria-label="Promote your pawn" hidden></div><div id="end" class="over" role="dialog" aria-label="Game over" hidden></div></div>
 <section class="side" id="setup">
 <form id="form"><h2>Choose how to play</h2>
 <div class="pick" role="radiogroup" aria-label="Game mode">
@@ -293,7 +295,7 @@ function status(){if(!G)return;let t='';const r=G.result,c=C.turn();
  else{if(G.mode==='net'&&offer())t='Your opponent offers a draw. ';t+=(C.isCheck()?'Check! ':'')+(G.mode==='bot'?(c===G.side?'Your turn.':'The computer is thinking.'):'To move: '+who(c)+'.');if(Q.length)t+=Q.length>1?` ${Q.length} premoves set.`:` Premove set: ${Q[0].from} to ${Q[0].to}.`}
  $('msg').textContent=t}
 function refresh(anim){
- draw(anim);$('setup').hidden=!!G;$('play').hidden=!G;$('newBtn').hidden=!G||!G.result;if(!G||!G.result)$('newMenu').hidden=true;if(!G)return;
+ draw(anim);$('setup').hidden=!!G;$('frame').hidden=!G;$('frame').parentNode.classList.toggle('choose',!G);$('play').hidden=!G;$('newBtn').hidden=!G||!G.result;if(!G||!G.result)$('newMenu').hidden=true;if(!G)return;
  const cnt={w:{},b:{}};for(const m of H.slice(0,view))if(m.captured)cnt[m.color][m.captured]=(cnt[m.color][m.captured]||0)+1;
  const now=live()?C:new Chess(H[view-1]?H[view-1].after:undefined);let bal=0;for(const r of now.board())for(const p of r)if(p)bal+=(p.color==='w'?1:-1)*VAL[p.type];
  for(const [id,c] of [['pTop',flip?'w':'b'],['pBot',flip?'b':'w']]){const e=$(id),k=e.children;e.classList.toggle('on',!G.result&&C.turn()===c);k[0].textContent=who(c);
