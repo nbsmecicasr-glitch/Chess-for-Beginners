@@ -59,7 +59,7 @@ footer{max-width:1180px;margin:auto;padding:0 16px 28px;color:var(--soft);font-s
 <symbol id="b" viewBox="0 0 100 100"><g class="b"><path d="M42 60h16l7 17H35z"/><path d="M50 14c12 11 18 20 18 29a18 18 0 0 1-36 0c0-9 6-18 18-29z"/><path class="l" d="M50 44l9-11"/><rect x="24" y="77" width="52" height="12" rx="6"/></g></symbol>
 <symbol id="q" viewBox="0 0 100 100"><g class="b"><path d="M22 31l16 13 12-23 12 23 16-13-9 46H31z"/><circle cx="50" cy="18" r="5.500"/><rect x="24" y="77" width="52" height="12" rx="6"/></g></symbol>
 <symbol id="k" viewBox="0 0 100 100"><g class="b"><path d="M46 8h8v7h7v8h-7v12h-8V23h-7v-8h7z"/><path d="M28 43q0-10 10-10h24q10 0 10 10l-6 34H34z"/><rect x="24" y="77" width="52" height="12" rx="6"/></g></symbol>
-<symbol id="fly" viewBox="0 0 40 40"><circle cx="20" cy="26" r="11" fill="#ffe59a" opacity=".6"/><ellipse cx="20" cy="26" rx="6" ry="8" fill="#ffd86b" stroke="#6a62b8"/><path d="M14 20q6-6 12 0l-2 4h-8z" fill="#6a62b8"/><circle cx="20" cy="14" r="5" fill="#8f86dc"/><path d="M15 18Q3 8 4 20q3 6 11 2zM25 18Q37 8 36 20q-3 6-11 2z" fill="#a9cef2"/></symbol>
+<symbol id="bulb" viewBox="0 0 40 40"><path d="M20 4a12 12 0 0 1 7 21.700V29H13v-3.300A12 12 0 0 1 20 4z" fill="#ffe08a" stroke="#6a62b8" stroke-width="2.200" stroke-linejoin="round"/><path d="M14.500 33h11M17 37h6" stroke="#6a62b8" stroke-width="2.600" stroke-linecap="round"/></symbol>
 </defs></svg>
 <header><svg style="--p:#fff;--o:#5a5f9c" aria-hidden="true"><use href="#p"/></svg><h1>Chess for Beginners</h1><button id="newBtn" hidden>New game</button></header>
 <main>
@@ -97,7 +97,9 @@ footer{max-width:1180px;margin:auto;padding:0 16px 28px;color:var(--soft);font-s
 <script src="net.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),{Chess}=ChessLib,KEY='licurici-v1',own=window.LicuriciNet;
+/* carry saved games over from the game's earlier name */
+try{for(const [a,b] of [['v1','game'],['id','id'],['nume','name']]){const v=localStorage.getItem('licurici-'+a);if(v!==null){if(localStorage.getItem('chess-beginners-'+b)===null)localStorage.setItem('chess-beginners-'+b,v);localStorage.removeItem('licurici-'+a)}}}catch{}
+const $=i=>document.getElementById(i),{Chess}=ChessLib,KEY='chess-beginners-game',own=window.ChessNet;
 const NAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'},VAL={p:1,n:3,b:3,r:5,q:9,k:0};
 const LV=[{s:0,go:'depth 1',rnd:.35},{s:0,go:'depth 3',rnd:.08},{s:5,go:'depth 6'},{s:12,go:'movetime 500'},{s:20,go:'movetime 1300'}];
 const other=c=>c==='w'?'b':'w',store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -236,7 +238,7 @@ function refresh(anim){
  const cnt={w:{},b:{}};for(const m of H.slice(0,view))if(m.captured)cnt[m.color][m.captured]=(cnt[m.color][m.captured]||0)+1;
  const now=live()?C:new Chess(H[view-1]?H[view-1].after:undefined);let bal=0;for(const r of now.board())for(const p of r)if(p)bal+=(p.color==='w'?1:-1)*VAL[p.type];
  for(const [id,c] of [['pTop',flip?'w':'b'],['pBot',flip?'b':'w']]){const e=$(id),k=e.children;e.classList.toggle('on',!G.result&&C.turn()===c);k[0].textContent=who(c);
-  const ai=G.mode==='bot'&&c!==G.side;k[2].innerHTML=ai?'':Array.from({length:5},(_,i)=>`<svg class="${i<G.hints[c]?'':'off'}"><use href="#fly"/></svg>`).join('')+`<em>${G.hints[c]===1?'1 hint':G.hints[c]+' hints'}</em>`;k[2].setAttribute('role','img');k[2].setAttribute('aria-label',ai?'No hints':G.hints[c]+' hints left');
+  const ai=G.mode==='bot'&&c!==G.side;k[2].innerHTML=ai?'':Array.from({length:5},(_,i)=>`<svg class="${i<G.hints[c]?'':'off'}"><use href="#bulb"/></svg>`).join('')+`<em>${G.hints[c]===1?'1 hint':G.hints[c]+' hints'}</em>`;k[2].setAttribute('role','img');k[2].setAttribute('aria-label',ai?'No hints':G.hints[c]+' hints left');
   const adv=c==='w'?bal:-bal;k[4].innerHTML=['p','n','b','r','q'].map(t=>pc(t,other(c)).repeat(cnt[c][t]||0)).join('')+(adv>0?`<span>+${adv}</span>`:'')}
  $('moves').innerHTML=H.length?H.map((m,i)=>(i%2?'':`<span>${i/2+1}.</span>`)+`<button data-i="${i+1}" class="${view===i+1?'cur':''}">${m.san}</button>`).join(''):'<p>Moves will appear here.</p>';
  const cu=$('moves').querySelector('.cur');if(cu)$('moves').scrollTop=cu.offsetTop-$('moves').offsetTop-80;
@@ -267,7 +269,7 @@ setInterval(()=>{const n=performance.now(),d=n-last;last=n;if(!G||G.result||!G.t
 addEventListener('pagehide',()=>G&&save());
 
 /* online: each player writes only their own document */
-const uid=(()=>{let u=store.get('licurici-id');if(!u){u=Array.from(crypto.getRandomValues(new Uint8Array(9)),x=>x.toString(36)).join('');store.set('licurici-id',u)}return u})();
+const uid=(()=>{let u=store.get('chess-beginners-id');if(!u){u=Array.from(crypto.getRandomValues(new Uint8Array(9)),x=>x.toString(36)).join('');store.set('chess-beginners-id',u)}return u})();
 const offer=()=>net&&net.op&&Number.isInteger(net.op.draw)&&net.op.draw>0&&H.length-net.op.draw<=1&&net.me.draw!==net.op.draw;
 const getDb=()=>own?own(uid):Promise.race([window.claude&&claude.use?claude.use('db'):null,new Promise(r=>setTimeout(()=>r(null),12000))]);
 const seat=(db,code,c)=>db.doc(`games/${code}/seats/${c}`);
@@ -300,11 +302,11 @@ function begin(mode,side,tc,level,code){leave();fail('');C=new Chess();H=[];view
 const mode=()=>document.querySelector('[name=mode]:checked').value;
 function modes(){const m=mode();$('lvlL').hidden=m!=='bot';$('sideL').hidden=m==='duo';$('nameL').hidden=$('join').hidden=m!=='net';$('start').textContent=m==='net'?'Create an online game':'Start game';fail('')}
 document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=modes);
-const wait=async(b,f)=>{b.disabled=true;const t=b.textContent;b.textContent='Connecting';store.set('licurici-nume',$('name').value);try{await f()}finally{b.disabled=false;b.textContent=t}};
+const wait=async(b,f)=>{b.disabled=true;const t=b.textContent;b.textContent='Connecting';store.set('chess-beginners-name',$('name').value);try{await f()}finally{b.disabled=false;b.textContent=t}};
 $('form').onsubmit=e=>{e.preventDefault();const m=mode(),tc=$('tc').value.split(',').map(Number);let s=$('side').value;if(s==='r')s=Math.random()<.5?'w':'b';if(m==='net')return wait($('start'),()=>host(s,tc));if(m==='duo')s='w';begin(m,s,tc,+$('lvl').value);refresh();bot()};
 $('join').onsubmit=e=>{e.preventDefault();const c=$('codeIn').value.trim().toUpperCase();if(!/^[A-Z2-9]{5}$/.test(c))return fail('The code has 5 letters and digits.');wait($('joinBtn'),()=>join(c))};
 let ask=0;$('newBtn').onclick=()=>{if(!G.result&&H.length&&!ask){ask=1;$('newBtn').textContent='Leave this game?';setTimeout(()=>{ask=0;$('newBtn').textContent='New game'},3000);return}ask=0;$('newBtn').textContent='New game';leave();G=null;C=new Chess();H=[];view=0;flip=false;store.set(KEY,null);modes();refresh()};
-function start(d){const s=d&&d.moves?d:store.get(KEY);$('name').value=store.get('licurici-nume')||'';modes();
+function start(d){const s=d&&d.moves?d:store.get(KEY);$('name').value=store.get('chess-beginners-name')||'';modes();
  if(s&&Array.isArray(s.moves)&&!(s.mode==='net'&&/^#[A-Z2-9]{5}$/.test(location.hash)&&location.hash!=='#'+s.code)){if(s.mode==='net'){$('mNet').checked=true;$('codeIn').value=s.code||'';modes();refresh();if(!s.result&&s.code)wait($('joinBtn'),()=>join(s.code));return}
   try{begin(s.mode,s.side,s.tc,s.level);rebuild(s.moves);Object.assign(G,{moves:s.moves,clock:s.clock,hints:s.hints,result:s.result,cache:s.cache});flip=!!s.flip;$('auto').checked=!!s.auto}catch{G=null;C=new Chess();H=[];view=0}}
  const inv=/^#([A-Z2-9]{5})$/.exec(location.hash);if(inv&&!(G&&!G.result&&H.length)){leave();G=null;C=new Chess();H=[];view=0;flip=false;$('mNet').checked=true;$('codeIn').value=inv[1];modes()}

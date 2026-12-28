@@ -1,8 +1,8 @@
 // Online play without a server of our own: the two browsers talk directly (WebRTC).
 // Whoever creates the game holds the room in their browser; PeerJS only introduces them.
-window.LicuriciNet = (() => {
-  const rooms = {}, KEY = 'licurici-camera-', opts = window.LICURICI_PEER || {};
-  const load = c => { try { return JSON.parse(localStorage.getItem(KEY + c)); } catch { return null; } };
+window.ChessNet = (() => {
+  const rooms = {}, KEY = 'chess-beginners-room-', opts = window.CHESS_PEER || {};
+  const load = c => { try { return JSON.parse(localStorage.getItem(KEY + c) || localStorage.getItem('licurici-camera-' + c)); } catch { return null; } };
   const keep = (c, d) => { try { localStorage.setItem(KEY + c, JSON.stringify(d)); } catch {} };
   const int = (v, a, b) => (Number.isFinite(v) ? Math.min(b, Math.max(a, Math.round(v))) : a);
   const ABSENT = { code: 'unavailable', text: "Can't find that game. Check the link or code, and ask your friend to keep the game page open." };
@@ -24,7 +24,7 @@ window.LicuriciNet = (() => {
 
   function room(code, uid) {
     if (rooms[code]) return rooms[code];
-    const subs = new Map(), id = 'licurici-' + code.toLowerCase();
+    const subs = new Map(), id = 'chess-for-beginners-' + code.toLowerCase();
     const snap = d => ({ exists: !!d, data: () => d || undefined, metadata: { fromCache: false } });
     const emit = (p, d) => { for (const f of subs.get(p) || []) f(snap(d)); };
     let data = load(code), call;
