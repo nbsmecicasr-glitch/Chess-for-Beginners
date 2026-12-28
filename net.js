@@ -17,7 +17,8 @@ window.ChessNet = (() => {
     return {
       id: uid, name: String(v.name || 'Player').slice(0, 20), moves, left: moves.map((_, i) => int(v.left?.[i], 0, 1e8)),
       hints: Math.min(old ? old.hints : 5, int(v.hints, 0, 5)), draw: int(v.draw, 0, 1200),
-      resign: !!(v.resign || old?.resign), flag: !!(v.flag || old?.flag), claim: !!(v.claim || old?.claim)
+      resign: !!(v.resign || old?.resign), flag: !!(v.flag || old?.flag), claim: !!(v.claim || old?.claim),
+      rematch: /^[A-Z2-9]{5}$/.test(v.rematch) ? v.rematch : ''
     };
   }
   const view = (p, d, uid) => (!d || p === 'meta' ? d || null : { ...d, id: d.id === uid ? uid : 'taken' });
